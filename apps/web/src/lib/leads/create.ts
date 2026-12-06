@@ -40,6 +40,7 @@ export async function createLead(data: NewLead) {
     notifyTo
       ? sendEmail({
           to: notifyTo,
+          footer: false, // internal alert to the team
           replyTo: data.email,
           subject: `New lead ${referenceId}: ${data.name} — ${data.service}${data.source === "ai_chat" ? " (website chat)" : ""}`,
           html: `<p><b>${escapeHtml(data.name)}</b> (${escapeHtml(data.email)})${data.company ? ` · ${escapeHtml(data.company)}` : ""}${data.phone ? ` · ${escapeHtml(data.phone)}${data.smsConsent ? " (SMS opt-in ✓)" : " (no SMS consent)"}` : ""}</p>

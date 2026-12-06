@@ -4,6 +4,8 @@ set -euo pipefail
 cd /opt/oculon
 git fetch --depth=1 origin main && git reset --hard origin/main
 cd infra
+# Load POSTGRES_PASSWORD, DOMAIN and the rest of the settings for the steps below.
+set -a; . ./.env; set +a
 docker compose build web agents
 # Migrations run against Postgres directly (not PgBouncer)
 docker compose run --rm -e DATABASE_DIRECT_URL="postgresql://axion:${POSTGRES_PASSWORD}@postgres:5432/axion" web node packages/db/migrate.mjs

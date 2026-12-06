@@ -25,7 +25,9 @@ export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Please provide at least one message." }, { status: 400 });
 
-  const resolved = getLanguageModel(process.env.AXION_SITE_CHAT_MODEL);
+  // Website chat defaults to the fast, low-cost Claude model; override with AXION_SITE_CHAT_MODEL.
+  // Falls back to whichever provider has a key if Anthropic isn't set up.
+  const resolved = getLanguageModel(process.env.AXION_SITE_CHAT_MODEL || process.env.AXION_MODEL_CLAUDE_FAST || "claude-haiku-5-5");
   if (!resolved) {
     // Server setup issue: log it for us, show visitors a friendly way forward.
     console.error("[ai-agent] No AI provider key set (ANTHROPIC_API_KEY, GOOGLE_GENERATIVE_AI_API_KEY or OPENAI_API_KEY).");

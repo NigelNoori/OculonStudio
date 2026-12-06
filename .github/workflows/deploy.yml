@@ -35,9 +35,10 @@ jobs:
 
   deploy:
     needs: images
-    # Off until the server exists: set the repository variable DEPLOY_ENABLED=true
-    # (Settings → Secrets and variables → Actions → Variables) after adding the VPS_* secrets.
-    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
+    # The server deploys itself: infra/scripts/auto-deploy.sh checks main every 5 minutes.
+    # To deploy over SSH from here instead, set the repository variable DEPLOY_VIA_SSH=true
+    # and add the VPS_* secrets.
+    if: ${{ vars.DEPLOY_VIA_SSH == 'true' }}
     runs-on: ubuntu-latest
     environment: production
     steps:

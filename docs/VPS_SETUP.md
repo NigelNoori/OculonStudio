@@ -54,9 +54,9 @@ committed). **Save the backup passphrase it prints in your password manager.**
 Checks the domain points here, builds and starts everything, creates the database tables, asks for the two admin
 passwords, starts nightly backups, and confirms `https://oculonstudio.com` is live (HTTPS certificates are automatic).
 
-Then in GitHub → Settings → Secrets and variables → Actions → **Variables**, add `DEPLOY_ENABLED` = `true`. From
-then on every push to `main` deploys automatically (`infra/scripts/deploy.sh`: update code → build → migrate →
-restart → health check).
+Then turn on automatic deploys: as the deploy user, run the install line at the top of
+`infra/scripts/auto-deploy.sh`. From then on every push to `main` goes live within about 10 minutes
+(`infra/scripts/deploy.sh`: update code → build → migrate → restart → health check).
 
 > Docker publishes ports past UFW. That's why only Caddy has `ports:` in `infra/docker-compose.yml`; Postgres,
 > PgBouncer and Redis are reachable **only** on the internal Docker network.
@@ -81,9 +81,9 @@ restart → health check).
 
 ## 6. CI/CD
 
-`.github/workflows/deploy.yml` test-builds the web and agents images (pushed to GHCR), then — once `DEPLOY_ENABLED` is `true` — SSHes into the VPS and runs `infra/scripts/deploy.sh`, which rebuilds on the server from `main` (no registry login needed).
+**Automatic deploys:** the server checks `main` every 5 minutes with `infra/scripts/auto-deploy.sh` (a cron job for the deploy user; the install line is at the top of that script) and runs `infra/scripts/deploy.sh` when there's a new commit. Its log is `~/oculon-deploy.log`. `.github/workflows/deploy.yml` test-builds the web and agents images; it only deploys over SSH if the repository variable `DEPLOY_VIA_SSH` is `true`.
 
-Repository secrets: `VPS_HOST`, `VPS_USER` (deploy), `VPS_SSH_KEY` (printed by `bootstrap.sh`). Repository variable: `DEPLOY_ENABLED=true`.
+Only for SSH deploys: repository secrets `VPS_HOST`, `VPS_USER` (deploy), `VPS_SSH_KEY` (printed by `bootstrap.sh`) and the variable `DEPLOY_VIA_SSH=true`.
 
 ## 7. Scaling later
 

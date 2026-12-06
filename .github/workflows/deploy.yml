@@ -41,12 +41,27 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
+      # VPS_SSH_KEY may be the key itself (-----BEGIN ...) or the one-line base64 version
+      # (`base64 -w0 ~/.ssh/github_deploy`), which survives copy and paste from a browser terminal.
+      - name: Prepare SSH key
+        id: key
+        env:
+          RAW_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          if printf '%s' "$RAW_KEY" | grep -q 'BEGIN'; then
+            KEY=$(printf '%s\n' "$RAW_KEY" | tr -d '\r' | sed 's/[[:space:]]*$//')
+          else
+            KEY=$(printf '%s' "$RAW_KEY" | tr -d '[:space:]' | base64 -d)
+          fi
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/deploy_key" && chmod 600 "$RUNNER_TEMP/deploy_key"
+          ssh-keygen -y -f "$RUNNER_TEMP/deploy_key" > /dev/null || { echo "::error::VPS_SSH_KEY is not a valid private key. Copy it again (see docs/VPS_SETUP.md)."; exit 1; }
+          echo "path=$RUNNER_TEMP/deploy_key" >> "$GITHUB_OUTPUT"
       - name: Deploy over SSH
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.VPS_HOST || vars.VPS_HOST }}
           username: ${{ secrets.VPS_USER || vars.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
+          key_path: ${{ steps.key.outputs.path }}
           script: |
             set -e
             cd /opt/oculon/infra
